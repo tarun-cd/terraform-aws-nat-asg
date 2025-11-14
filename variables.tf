@@ -1,3 +1,49 @@
+#Module      : LABEL
+#Description : Terraform label module variables.
+# variable "name" {
+#   type        = string
+#   default     = ""
+#   description = "Name  (e.g. `app` or `cluster`)."
+# }
+
+variable "repository" {
+  type        = string
+  default     = "https://github.com/clouddrove/terraform-aws-ec2"
+  description = "Terraform current module repo"
+
+  validation {
+    # regex(...) fails if it cannot find a match
+    condition     = can(regex("^https://", var.repository))
+    error_message = "The module-repo value must be a valid Git repo link."
+  }
+}
+
+variable "environment" {
+  type        = string
+  default     = ""
+  description = "Environment (e.g. `prod`, `dev`, `staging`)."
+}
+
+variable "label_order" {
+  type        = list(any)
+  default     = ["name", "environment"]
+  description = "Label order, e.g. `name`,`application`."
+}
+
+# variable "tags" {
+#   type        = map(any)
+#   default     = {}
+#   description = "Additional tags (e.g. map(`BusinessUnit`,`XYZ`)."
+# }
+
+variable "managedby" {
+  type        = string
+  default     = "hello@clouddrove.com"
+  description = "ManagedBy, eg 'CloudDrove'."
+}
+
+
+
 variable "enabled" {
   description = "Enable or not costly resources"
   type        = bool
@@ -51,7 +97,7 @@ variable "use_spot_instance" {
 variable "key_name" {
   description = "Name of the key pair for the NAT instance. You can set this to assign the key pair to the NAT instance"
   type        = string
-  default     = ""
+  default     = "test-nat"
 }
 
 variable "tags" {
@@ -87,4 +133,17 @@ variable "ssm_policy_arn" {
   description = "SSM Policy to be attached to instance profile"
   type        = string
   default     = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+variable "security_group_ids"{
+  type = list(string)
+   description = "security group id "
+   default = []
+}
+
+variable "network_interface_id"{
+  type = string
+   description = "network interface id "
+   default = ""
+  
 }

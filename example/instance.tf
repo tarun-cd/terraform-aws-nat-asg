@@ -3,7 +3,7 @@ resource "aws_instance" "private_instance" {
   ami                    = data.aws_ami.amazon_linux_2.id
   instance_type          = "t3.micro"
   iam_instance_profile   = aws_iam_instance_profile.private_instance.name
-  subnet_id              = module.vpc.private_subnets[0]
+  subnet_id              = module.subnets.private_subnet_id[0]  
   vpc_security_group_ids = [aws_security_group.private_instance.id]
 
   tags = {
@@ -25,7 +25,7 @@ resource "aws_security_group" "private_instance" {
     protocol        = "tcp"
     from_port       = 80
     to_port         = 80
-    security_groups = [module.nat.sg_id]
+    security_groups = [module.security_group.security_group_id]
   }
   egress {
     protocol    = "-1"

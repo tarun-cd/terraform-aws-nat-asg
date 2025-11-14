@@ -1,42 +1,56 @@
-resource "aws_security_group" "this" {
-  name_prefix = var.name
-  vpc_id      = var.vpc_id
-  description = "Security group for NAT instance ${var.name}"
-  tags        = local.common_tags
+##----------------------------------------------------------------------------------
+## Labels module callled that will be used for naming and tags.
+##----------------------------------------------------------------------------------
+module "labels" {
+  source      = "clouddrove/labels/aws"
+  version     = "1.3.0"
+  name        = var.name
+  repository  = var.repository
+  environment = var.environment
+  managedby   = var.managedby
+  label_order = var.label_order
 }
 
-resource "aws_security_group_rule" "egress" {
-  security_group_id = aws_security_group.this.id
-  type              = "egress"
-  cidr_blocks       = ["0.0.0.0/0"]
-  from_port         = 0
-  to_port           = 65535
-  protocol          = "tcp"
-}
 
-resource "aws_security_group_rule" "ingress_any" {
-  security_group_id = aws_security_group.this.id
-  type              = "ingress"
-  cidr_blocks       = var.private_subnets_cidr_blocks
-  from_port         = 0
-  to_port           = 65535
-  protocol          = "all"
-}
+# resource "aws_security_group" "this" {
+#   name_prefix = var.name
+#   vpc_id      = var.vpc_id
+#   description = "Security group for NAT instance ${var.name}"
+#   tags        = local.common_tags
+# }
 
-resource "aws_network_interface" "this" {
-  security_groups   = [aws_security_group.this.id]
-  subnet_id         = var.public_subnet
-  source_dest_check = false
-  description       = "ENI for NAT instance ${var.name}"
-  tags              = local.common_tags
-}
+# resource "aws_security_group_rule" "egress" {
+#   security_group_id = aws_security_group.this.id
+#   type              = "egress"
+#   cidr_blocks       = ["0.0.0.0/0"]
+#   from_port         = 0
+#   to_port           = 65535
+#   protocol          = "tcp"
+# }
 
-resource "aws_route" "this" {
-  count                  = length(var.private_route_table_ids)
-  route_table_id         = var.private_route_table_ids[count.index]
-  destination_cidr_block = "0.0.0.0/0"
-  network_interface_id   = aws_network_interface.this.id
-}
+# resource "aws_security_group_rule" "ingress_any" {
+#   security_group_id = aws_security_group.this.id
+#   type              = "ingress"
+#   cidr_blocks       = var.private_subnets_cidr_blocks
+#   from_port         = 0
+#   to_port           = 65535
+#   protocol          = "all"
+# }
+
+# resource "aws_network_interface" "this" {
+#   security_groups   = var.security_group_ids
+#   subnet_id         = var.public_subnet
+#   source_dest_check = false
+#   description       = "ENI for NAT instance ${var.name}"
+#   tags              = local.common_tags
+# }
+
+# resource "aws_route" "this" {
+#   count                  = length(var.private_route_table_ids)
+#   route_table_id         = var.private_route_table_ids[count.index]
+#   destination_cidr_block = "0.0.0.0/0"
+#   network_interface_id   = aws_network_interface.this.id
+# }
 
 # AMI of the latest Amazon Linux 2 
 data "aws_ami" "this" {
@@ -80,7 +94,7 @@ resource "aws_launch_template" "this" {
 
   network_interfaces {
     associate_public_ip_address = true
-    security_groups             = [aws_security_group.this.id]
+    security_groups             = var.security_group_ids
     delete_on_termination       = true
   }
 
@@ -96,7 +110,7 @@ resource "aws_launch_template" "this" {
       write_files : concat([
         {
           path : "/opt/nat/runonce.sh",
-          content : templatefile("${path.module}/runonce.sh", { eni_id = aws_network_interface.this.id }),
+          content : templatefile("${path.module}/runonce.sh", { eni_id = var.network_interface_id }),
           permissions : "0755",
         },
         {
